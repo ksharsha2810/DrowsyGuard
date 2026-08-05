@@ -1,0 +1,203 @@
+================================================================================
+USER MANUAL
+Competitor Landscape Newsletter — For OU Quality VPs and Reviewers
+================================================================================
+This manual explains how to USE the application day-to-day. It assumes
+someone else has already installed and set it up (see
+PROJECT_IMPLEMENTATION_GUIDE.txt for that). You just need a link/address
+to open it, or someone running it on your behalf.
+
+--------------------------------------------------------------------------------
+1. OPENING THE APPLICATION
+--------------------------------------------------------------------------------
+- If IT/your admin has deployed this app on an internal server, you'll be
+  given a URL (a web address) to open in your browser - just click it or
+  paste it into Chrome/Edge/Firefox.
+- If you're running it yourself on your own computer, someone will start
+  it for you and it will open automatically at http://localhost:8501
+
+You do not need to install anything to VIEW the app if it's centrally
+hosted - just a web browser.
+
+--------------------------------------------------------------------------------
+2. THE SIDEBAR - YOUR MAIN NAVIGATION
+--------------------------------------------------------------------------------
+On the left side of the screen, you'll always see:
+  - Page links: Home, Competitor, Emerging, Recall, AI, Newsletter, Feedback
+  - A "Dataset Status" box showing how much data is currently loaded and
+    the most recent reporting month available
+  - Any filter controls relevant to the page you're on
+
+--------------------------------------------------------------------------------
+3. HOME PAGE
+--------------------------------------------------------------------------------
+WHAT YOU SEE:
+  - A high-level overview: total complaint records, total recall records,
+    the latest reporting month, and when the data was last refreshed.
+  - Breakdown tables: how many records per Operating Unit, per Parent
+    Company (manufacturer, subsidiaries already combined), and per Event
+    Type (e.g. Malfunction, Injury, Death).
+  - A "Newsletter Engagement" table showing which Operating Units have
+    opened their newsletter, how many times, and when it was last opened.
+
+WHEN TO USE THIS PAGE: Start here for a quick pulse-check before diving
+into details on other pages.
+
+--------------------------------------------------------------------------------
+4. COMPETITOR LANDSCAPE PAGE
+--------------------------------------------------------------------------------
+WHAT YOU SEE: A full dashboard of charts and tables covering top
+manufacturers, monthly complaint trends, device categories, brand trends,
+failure/event-type trends, patient impact (severity mix), product code
+trends, and manufacturer-to-manufacturer comparison.
+
+HOW TO USE THE FILTERS (left sidebar):
+  - Manufacturer, Brand, Operating Unit, Product Code, Report Month, and
+    Event Type filters can each be set to one or more values.
+  - Leaving a filter empty means "include everything" for that field.
+  - All charts and tables on the page update immediately when you change
+    a filter - there's no separate "Apply" button needed.
+  - At the bottom of the page, "View filtered raw data" lets you expand
+    and inspect the underlying rows behind whatever you're currently
+    filtered to.
+
+TIP: If you only care about your own Operating Unit, set the Operating
+Unit filter first - every other chart will then be scoped to just your OU.
+
+--------------------------------------------------------------------------------
+5. EMERGING ISSUES PAGE
+--------------------------------------------------------------------------------
+WHAT THIS PAGE DOES: Surfaces products that do NOT yet have a recall but
+are showing early warning signs - fast-growing complaint counts, the same
+product code appearing under multiple manufacturers, or high-severity
+events (Death/Injury).
+
+WHAT YOU SEE:
+  - A summary table of flagged products.
+  - For each one, an expandable section explaining exactly why it was
+    flagged (e.g. "complaint growth of 45% over the lookback window",
+    "reported across 3 different manufacturers").
+  - A trend chart showing how complaint volume moved over time for the
+    flagged products.
+
+WHAT TO DO WITH THIS: Use this page as an early-warning radar. A flagged
+item isn't necessarily a confirmed problem - it's a signal worth
+investigating further, potentially cross-referenced with the AI Risk
+Prediction page.
+
+--------------------------------------------------------------------------------
+6. RECALL ANALYSIS PAGE
+--------------------------------------------------------------------------------
+WHAT YOU SEE: Three tabs:
+  - "✅ Already Recalled" - complaints tied to a product that already has
+    a formal FDA recall on file.
+  - "⬜ Not Recalled" - complaints with no matching recall yet.
+  - "⚠️ Emerging Recall Candidates" - the subset of "Not Recalled"
+    products showing the same early-warning signals as the Emerging
+    Issues page.
+
+WHAT TO DO WITH THIS: Use this to quickly separate "known, already-being-
+handled" issues from "new, still-open" issues that may deserve your
+attention.
+
+--------------------------------------------------------------------------------
+7. AI RISK PREDICTION PAGE
+--------------------------------------------------------------------------------
+WHAT THIS PAGE DOES: For products that have NO existing recall, sends a
+summary of their complaint history to your company's internal GPT model
+and asks it to assess the likelihood of a future recall.
+
+IMPORTANT: Products that already have a recall are automatically and
+permanently excluded from this analysis - the tool will never re-analyze
+something that's already been recalled.
+
+HOW TO USE IT:
+  1. Use the slider to choose how many of the highest-complaint-volume,
+     not-yet-recalled products you want analyzed (start small, e.g. 5).
+  2. Click "▶ Run AI Risk Prediction".
+  3. Wait for the progress bar to complete.
+  4. Expand each result row to see:
+       - Risk Level (High / Medium / Low, shown with a colored icon)
+       - Likelihood of Recall (a percentage)
+       - Confidence Score (how confident the model is in its own answer)
+       - Reasoning (why the model reached this conclusion)
+       - Potential Root Cause
+       - Recommended Actions
+
+HOW TO INTERPRET RESULTS: Treat this as a decision-support signal, not a
+final verdict. High-risk flags are a prompt to investigate further with
+your quality engineering team - not an automatic recall decision.
+
+--------------------------------------------------------------------------------
+8. NEWSLETTER PAGE - YOUR MONTHLY REPORT
+--------------------------------------------------------------------------------
+WHAT YOU SEE: Select your Operating Unit from the dropdown to view your
+personalized monthly newsletter, including:
+  - Executive Summary (headline numbers)
+  - Top Competitor Issues
+  - New Emerging Issues
+  - Products at Risk (not yet recalled)
+  - Manufacturer Trends
+  - Complaint Statistics
+  - AI Insights (any High Risk products flagged by the AI Risk Prediction
+    page will be called out here)
+  - Key Takeaways (plain-English bullet summary)
+  - An Email Summary Preview showing exactly what would appear in your
+    inbox
+
+HOW OPEN TRACKING WORKS: The first time you view your Operating Unit's
+newsletter in a session, it is automatically logged. Your Quality
+leadership can see aggregate open statistics on the Home page - this
+helps ensure important safety/quality information is actually being
+read, not just sent.
+
+RECEIVING IT BY EMAIL: In the future, you may receive a short email each
+month with a summary and a "View Full Newsletter" button. Clicking that
+button brings you straight to this page, pre-filtered to your Operating
+Unit.
+
+--------------------------------------------------------------------------------
+9. FEEDBACK PAGE
+--------------------------------------------------------------------------------
+WHAT THIS IS FOR: If you notice something is missing or mismatched -
+a product that isn't categorized correctly, a manufacturer name that
+looks wrong, a missing parent company relationship, or an incorrect
+product code mapping - use this form to report it.
+
+HOW TO USE IT:
+  1. Fill in whichever fields are relevant (you don't need to fill in
+     every field).
+  2. Add any additional context in Comments.
+  3. Click "Submit Feedback".
+
+WHAT HAPPENS NEXT: Your submission is saved and reviewed by the data
+team, who can update the underlying mapping files so the issue is
+corrected for everyone going forward.
+
+--------------------------------------------------------------------------------
+10. FREQUENTLY ASKED QUESTIONS
+--------------------------------------------------------------------------------
+Q: Why do I see a manufacturer name I don't recognize instead of a
+   well-known parent company?
+A: That manufacturer hasn't been added to the Firm Mapping table yet.
+   Please report it via the Feedback page so it can be added.
+
+Q: The AI Risk Prediction button is grayed out / disabled. Why?
+A: Your administrator hasn't finished configuring the connection to the
+   internal GPT model yet. This does not affect any other page.
+
+Q: Can I trust the "Likelihood of Recall" percentage as a certainty?
+A: No - treat it as a decision-support estimate to help prioritize
+   investigation, not a guaranteed outcome.
+
+Q: How often is the data refreshed?
+A: Whenever the app is restarted after new monthly files are added to
+   the data folders. Check the "Last Refresh" metric on the Home page.
+
+Q: Who do I contact if something looks wrong?
+A: Use the Feedback page for data/mapping issues. For technical issues
+   (the app won't load, error messages, etc.), contact your IT/application
+   administrator.
+
+END OF USER_MANUAL.txt
+================================================================================

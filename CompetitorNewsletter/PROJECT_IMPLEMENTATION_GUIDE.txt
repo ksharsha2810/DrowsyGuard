@@ -1,0 +1,525 @@
+================================================================================
+PROJECT IMPLEMENTATION GUIDE
+Competitor Landscape Newsletter for OU Quality VPs
+================================================================================
+This guide assumes ZERO prior knowledge of Python, Streamlit, or this
+project. Follow every step in order. Do not skip ahead. Each step tells
+you exactly what to do, what file is involved, what command to run, what
+you should see, and how to know it worked.
+
+No git / version control is used anywhere in this guide. You will just be
+working with a folder of files on your computer.
+
+--------------------------------------------------------------------------------
+STEP 0: WHAT YOU NEED BEFORE STARTING
+--------------------------------------------------------------------------------
+1. A computer with Python 3.10 or newer installed.
+   - To check: open a terminal (Command Prompt / PowerShell on Windows,
+     Terminal on Mac/Linux) and type:
+         python3 --version
+     Expected output: something like "Python 3.11.4"
+     If you get "command not found", install Python from python.org first,
+     then restart your terminal and try again.
+
+2. The CompetitorNewsletter/ project folder, which contains:
+     app.py, config.py, requirements.txt, README.md,
+     data/, pages/, modules/, assets/, logs/, output/, usage/
+   Place this folder anywhere convenient, e.g. Desktop/CompetitorNewsletter
+
+3. Your 6 monthly AE files (ae_202601.xlsx ... ae_202606.xlsx)
+4. Your 6 monthly Recall files (recall_202601.xlsx ... recall_202606.xlsx)
+5. Your 3 mapping files (FDA.xlsx, Firm_Mapping.xlsx, Pcode_OU_Mapping.xlsx)
+6. Your company GPT gateway BASE_URL and API_KEY (deployment name/API
+   version are NOT required yet - the app works without them).
+
+How to verify Step 0 is complete: you can open a terminal, `cd` into the
+CompetitorNewsletter folder, and run `python3 --version` successfully.
+
+--------------------------------------------------------------------------------
+STEP 1: OPEN A TERMINAL IN THE PROJECT FOLDER
+--------------------------------------------------------------------------------
+WHAT TO DO:
+  - Windows: open the CompetitorNewsletter folder in File Explorer, click
+    the address bar, type "cmd", press Enter.
+  - Mac: open Terminal, type `cd ` (with a trailing space), drag the
+    CompetitorNewsletter folder into the Terminal window, press Enter.
+  - Linux: same as Mac, or `cd ~/Desktop/CompetitorNewsletter`
+
+COMMAND TO RUN:
+    cd path/to/CompetitorNewsletter
+
+EXPECTED OUTPUT:
+  Your terminal prompt now shows you are inside the CompetitorNewsletter
+  folder (e.g. ends with "CompetitorNewsletter $").
+
+HOW TO VERIFY:
+    ls          (Mac/Linux)
+    dir         (Windows)
+  You should see app.py, config.py, requirements.txt, data, pages, modules
+  listed.
+
+COMMON ERRORS:
+  - "No such file or directory": you typed the wrong path. Use `ls` or
+    `dir` one folder up to find the correct folder name, and try again.
+
+WHAT'S NEXT: Step 2 (create a virtual environment).
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE AND ACTIVATE A VIRTUAL ENVIRONMENT (RECOMMENDED)
+--------------------------------------------------------------------------------
+WHAT TO DO:
+  A virtual environment keeps this project's Python packages separate from
+  everything else on your computer. This avoids version conflicts.
+
+COMMANDS TO RUN:
+    python3 -m venv venv
+
+  Then activate it:
+    Mac/Linux:   source venv/bin/activate
+    Windows:     venv\Scripts\activate
+
+EXPECTED OUTPUT:
+  Your terminal prompt now starts with "(venv)", e.g.:
+    (venv) yourname@computer CompetitorNewsletter %
+
+HOW TO VERIFY:
+    which python3      (Mac/Linux)
+    where python        (Windows)
+  The path shown should include ".../CompetitorNewsletter/venv/..."
+
+COMMON ERRORS:
+  - "venv/bin/activate: No such file or directory" -> the venv wasn't
+    created. Re-run `python3 -m venv venv` and check for errors.
+  - On Windows, if activation is blocked by a script policy error, run
+    PowerShell as Administrator once and execute:
+        Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+    then try activating again.
+
+WHAT'S NEXT: Step 3 (install dependencies).
+
+--------------------------------------------------------------------------------
+STEP 3: INSTALL PROJECT DEPENDENCIES
+--------------------------------------------------------------------------------
+FILE INVOLVED: requirements.txt (already created for you - do not edit
+unless you know what you're adding).
+
+COMMAND TO RUN:
+    pip install -r requirements.txt
+
+EXPECTED OUTPUT:
+  A long list of "Collecting...", "Downloading...", "Installing collected
+  packages..." lines, ending with something like:
+    Successfully installed streamlit-1.xx pandas-2.xx openpyxl-3.xx
+    plotly-5.xx requests-2.xx fastapi-0.xx uvicorn-0.xx
+
+HOW TO VERIFY:
+    streamlit --version
+  Expected: prints a version number like "Streamlit, version 1.38.0"
+  with no errors.
+
+COMMON ERRORS:
+  - "pip: command not found" -> try `pip3` instead of `pip`.
+  - Permission errors on Mac/Linux -> make sure your venv is activated
+    (Step 2); you should never need `sudo` if the venv is active.
+  - Slow/failed downloads -> check your internet connection and retry.
+
+WHAT'S NEXT: Step 4 (add your data files).
+
+--------------------------------------------------------------------------------
+STEP 4: ADD YOUR EXCEL DATA FILES
+--------------------------------------------------------------------------------
+WHAT TO DO:
+  Copy your real Excel files into the correct folders (do not rename them
+  - the app reads dates and structure from these exact filenames/patterns):
+
+  data/ae/
+      ae_202601.xlsx
+      ae_202602.xlsx
+      ae_202603.xlsx
+      ae_202604.xlsx
+      ae_202605.xlsx
+      ae_202606.xlsx
+
+  data/recall/
+      recall_202601.xlsx
+      recall_202602.xlsx
+      recall_202603.xlsx
+      recall_202604.xlsx
+      recall_202605.xlsx
+      recall_202606.xlsx
+
+  data/mapping/
+      FDA.xlsx
+      Firm_Mapping.xlsx
+      Pcode_OU_Mapping.xlsx
+
+  You will notice a ".keep" placeholder file already in each folder -
+  you can leave it there or delete it, it has no effect on the app.
+
+HOW TO VERIFY:
+    ls data/ae data/recall data/mapping     (Mac/Linux)
+    dir data\ae & dir data\recall & dir data\mapping     (Windows)
+  You should see your real .xlsx files listed in each folder.
+
+COMMON ERRORS:
+  - Wrong filename pattern (e.g. "AE_Jan2026.xlsx" instead of
+    "ae_202601.xlsx") -> the app specifically looks for files matching
+    ae_YYYYMM.xlsx and recall_YYYYMM.xlsx. Rename your files to match, or
+    edit the glob patterns in modules/data_loader.py (load_adverse_events
+    and load_recalls functions) if your naming convention is fixed and
+    can't change.
+
+WHAT'S NEXT: Step 5 (add your credentials).
+
+--------------------------------------------------------------------------------
+STEP 5: ADD YOUR GPT GATEWAY CREDENTIALS
+--------------------------------------------------------------------------------
+FILE TO MODIFY: config.py
+
+WHAT TO DO:
+  1. Open config.py in any text editor (Notepad, VS Code, TextEdit, etc.)
+  2. Find this section near the top:
+
+        BASE_URL: str = ""
+        API_KEY: str = ""
+
+  3. Paste your values between the quotes, for example:
+
+        BASE_URL: str = "https://internal-gpt-gateway.mycompany.com/v1"
+        API_KEY: str = "sk-xxxxxxxxxxxxxxxxxxxxx"
+
+  4. Leave DEPLOYMENT_NAME and API_VERSION as None - you do not have
+     these yet, and the app is built to work without them.
+  5. Save the file.
+
+WHEN TO USE PROMPTS: N/A for this step - you are only editing config
+values, not writing any prompt text. The reusable prompt template lives
+in modules/prompt.py and needs no changes for normal use.
+
+HOW TO VERIFY:
+    python3 config.py
+  Expected output: resolved paths, then "BASE_URL set? = True" and
+  "API_KEY set? = True", and (once your 3 mapping files are in place
+  from Step 4) "Config looks good." at the end.
+
+COMMON ERRORS:
+  - Warnings still show BASE_URL/API_KEY as not set -> you likely forgot
+    to save the file, or pasted the value outside the quotes. Make sure
+    it looks exactly like: BASE_URL: str = "https://..."
+  - Mapping file warnings persist -> double check Step 4's filenames and
+    folder locations exactly match data/mapping/FDA.xlsx etc.
+
+WHAT'S NEXT: Step 6 (run the application).
+
+--------------------------------------------------------------------------------
+STEP 6: RUN THE STREAMLIT APPLICATION
+--------------------------------------------------------------------------------
+COMMAND TO RUN:
+    streamlit run app.py
+
+EXPECTED TERMINAL OUTPUT:
+    You can now view your Streamlit app in your browser.
+    Local URL: http://localhost:8501
+    Network URL: http://192.168.x.x:8501
+
+  Your default web browser should open automatically to that address. If
+  it doesn't, manually open a browser and go to: http://localhost:8501
+
+EXPECTED STREAMLIT UI:
+  - A page titled "📊 Competitor Landscape Newsletter" appears.
+  - A left sidebar shows navigation links: Home, Competitor, Emerging,
+    Recall, AI, Newsletter, Feedback.
+  - A "Dataset Status" box in the sidebar shows counts of AE records and
+    Recall records loaded (should be non-zero if Step 4 was done
+    correctly).
+  - The main area shows 4 metric boxes: Total AE Records, Total Recall
+    Records, Latest Reporting Month, Last Refresh.
+  - Below that: three tables showing record counts per Operating Unit,
+    per Parent Company, and per Event Type.
+
+HOW TO VERIFY THIS STEP WORKED:
+  - "Total AE Records" and "Total Recall Records" show numbers greater
+    than 0.
+  - No red error banners appear on the page.
+  - The sidebar "Dataset Status" section shows green success messages,
+    not red error messages.
+
+COMMON ERRORS AND FIXES:
+  - "No adverse event data available" (red banner) -> your AE files in
+    data/ae/ were not found or couldn't be read. Recheck Step 4 filenames
+    and that the files aren't corrupted/password-protected.
+  - "ModuleNotFoundError: No module named 'streamlit'" -> your virtual
+    environment isn't activated, or Step 3 wasn't completed. Re-run
+    Step 2's activation command, then Step 3.
+  - Blank/white page in browser -> wait a few seconds for the page to
+    finish loading; if it persists, check the terminal for a Python
+    traceback and re-read the error message - it will point to the
+    specific file and line.
+  - Port already in use -> another Streamlit app is running. Either close
+    it, or run: streamlit run app.py --server.port 8502 and open
+    http://localhost:8502 instead.
+
+WHAT'S NEXT: Step 7 (explore each page).
+
+--------------------------------------------------------------------------------
+STEP 7: EXPLORE THE COMPETITOR LANDSCAPE PAGE
+--------------------------------------------------------------------------------
+WHAT TO DO: Click "Competitor" in the left sidebar.
+
+EXPECTED UI:
+  - Filters appear in the sidebar: Manufacturer, Brand, Operating Unit,
+    Product Code, Report Month, Event Type.
+  - Main area shows: Top Manufacturers (table + bar chart), Monthly
+    Complaint Trend (line chart), Device Categories (pie chart), Brand
+    Trends (line chart), Failure/Event Type Trends (bar chart), Patient
+    Impact (donut chart), Product Code Trends (line chart), Manufacturer
+    Comparison (line chart), and an expandable raw data table at the
+    bottom.
+
+HOW TO VERIFY:
+  - Select a value in any sidebar filter (e.g. pick one Operating Unit).
+  - The "Showing X of Y total AE records after filters" caption at the
+    top should update, and every chart below should refresh to reflect
+    only the filtered data.
+
+COMMON ERRORS:
+  - Charts appear empty -> your filter combination matched zero rows;
+    the page will show "No records match the selected filters." Clear
+    the filters and try again.
+
+WHAT'S NEXT: Step 8.
+
+--------------------------------------------------------------------------------
+STEP 8: EXPLORE THE EMERGING ISSUES PAGE
+--------------------------------------------------------------------------------
+WHAT TO DO: Click "Emerging" in the sidebar.
+
+EXPECTED UI:
+  - A caption explaining the flagging thresholds.
+  - If any products qualify: a table of flagged product/brand groupings,
+    followed by expandable sections explaining WHY each was flagged
+    (growth rate, manufacturer count, high-severity events), and a trend
+    chart at the bottom.
+  - If nothing qualifies: a green "No emerging issues currently flagged"
+    message plus a note on where thresholds are configured.
+
+HOW TO VERIFY:
+  - Compare the flagged products against your own knowledge of the data -
+    do the numbers (total complaints, growth rate) look right?
+
+TO ADJUST SENSITIVITY:
+  Open config.py and change these three values, then restart the app
+  (Ctrl+C in the terminal, then `streamlit run app.py` again):
+      EMERGING_ISSUE_MIN_COMPLAINTS = 5
+      EMERGING_ISSUE_GROWTH_RATE_THRESHOLD = 0.30
+      EMERGING_ISSUE_LOOKBACK_MONTHS = 3
+
+WHAT'S NEXT: Step 9.
+
+--------------------------------------------------------------------------------
+STEP 9: EXPLORE THE RECALL ANALYSIS PAGE
+--------------------------------------------------------------------------------
+WHAT TO DO: Click "Recall" in the sidebar.
+
+EXPECTED UI:
+  - Three metric boxes: Already Recalled, Not Recalled, Potential
+    Emerging Recall Candidates.
+  - Three tabs: "✅ Already Recalled", "⬜ Not Recalled",
+    "⚠️ Emerging Recall Candidates" - each showing a filterable table.
+
+HOW TO VERIFY:
+  - Pick an Event ID you know is in both an AE file and a Recall file;
+    confirm it shows up under "Already Recalled".
+  - Pick an Event ID that only appears in an AE file; confirm it's under
+    "Not Recalled".
+
+WHAT'S NEXT: Step 10.
+
+--------------------------------------------------------------------------------
+STEP 10: RUN AI RISK PREDICTION
+--------------------------------------------------------------------------------
+WHAT TO DO: Click "AI" in the sidebar.
+
+WHEN TO USE PROMPTS: This is the one page where the reusable prompt
+template (modules/prompt.py) is actually sent to your GPT gateway. You do
+not need to write or edit any prompt text yourself for normal use - the
+system builds it automatically from each product's complaint summary.
+
+EXPECTED UI:
+  - A "🔌 GPT Gateway Connection Status" expander. Click "Test Connection"
+    inside it.
+      - EXPECTED SUCCESS: green message "Connected successfully."
+      - EXPECTED FAILURE (before credentials are set, or if the gateway
+        URL/key is wrong): red message describing the failure.
+  - An info box: "X complaint record(s) excluded (already recalled). Y
+    complaint record(s) eligible for AI Risk Prediction."
+  - A slider: "Number of highest-volume, not-yet-recalled products to
+    analyze" (default 5).
+  - A table preview of which products will be analyzed.
+  - A "▶ Run AI Risk Prediction" button (disabled until BASE_URL and
+    API_KEY are set in config.py).
+
+WHAT TO DO NEXT:
+  1. Leave the slider at a small number (e.g. 3-5) for your first test,
+     to avoid unnecessary API calls/cost.
+  2. Click "▶ Run AI Risk Prediction".
+  3. A progress bar appears, updating per product.
+
+EXPECTED RESULTS UI:
+  - A "Results" section appears with one expandable row per product,
+    prefixed with a colored risk icon (🔴 High, 🟠 Medium, 🟢 Low).
+  - Expanding a row shows: Risk Level, Likelihood of Recall %, Confidence
+    Score %, Reasoning, Potential Root Cause, Recommended Actions.
+
+HOW TO VERIFY THIS STEP WORKED:
+  - At least one result row appears with success (not a red "Prediction
+    failed" error).
+  - The reasoning text is specific to the product (mentions the brand,
+    manufacturer, or complaint pattern), not generic boilerplate.
+
+COMMON ERRORS AND FIXES:
+  - "BASE_URL and/or API_KEY are not set in config.py" -> go back to
+    Step 5.
+  - "Network/HTTP error calling GPT gateway" -> check that BASE_URL is
+    reachable from your machine (VPN required? corporate firewall?), and
+    that the URL doesn't have a typo. Try the same URL in a browser or
+    with `curl` to confirm it responds.
+  - "Model did not return valid JSON" -> your gateway's model may not be
+    following the instruction to return pure JSON. This usually resolves
+    itself, but if persistent, review modules/prompt.py's SYSTEM_PROMPT
+    and consider making the JSON-only instruction even more explicit for
+    your specific model.
+  - Results seem to repeat old data after re-running -> this is
+    intentional caching (session-level) to avoid duplicate API calls.
+    Click "Clear cached AI results" to force a fresh run.
+
+WHAT'S NEXT: Step 11.
+
+--------------------------------------------------------------------------------
+STEP 11: PREVIEW THE NEWSLETTER
+--------------------------------------------------------------------------------
+WHAT TO DO: Click "Newsletter" in the sidebar.
+
+EXPECTED UI:
+  - A dropdown: "Select Operating Unit".
+  - Below it, a full newsletter layout: Executive Summary metrics, Top
+    Competitor Issues, New Emerging Issues, Products at Risk, Manufacturer
+    Trends chart, Complaint Statistics, AI Insights (uses results from
+    Step 10, if any were run), Key Takeaways, and an Email Summary Preview
+    box at the bottom (Subject / Body / Link - all read-only, since actual
+    sending is a placeholder for now).
+
+HOW TO VERIFY:
+  - Switching the Operating Unit dropdown changes all the numbers and
+    charts on the page.
+  - Every time you view an OU's newsletter for the first time in your
+    session, this is recorded. Go back to "Home" and check the
+    "Newsletter Engagement" table at the bottom - it should now show a
+    row for that Operating Unit with a "total_opens" count.
+
+WHAT'S NEXT: Step 12.
+
+--------------------------------------------------------------------------------
+STEP 12: SUBMIT TEST FEEDBACK
+--------------------------------------------------------------------------------
+WHAT TO DO: Click "Feedback" in the sidebar.
+
+EXPECTED UI:
+  - A form with fields: Missing Product, Missing Manufacturer, Missing
+    Parent Company, Missing Product Code, Operating Unit (dropdown),
+    Comments, and a "Submit Feedback" button.
+
+HOW TO VERIFY:
+  - Fill in at least one field (e.g. Comments: "test submission") and
+    click Submit. You should see a green "Thank you! Your feedback has
+    been recorded." message.
+  - Expand "View previously submitted feedback (admin)" below the form -
+    your test row should now appear in the table.
+  - Confirm the file usage/feedback_log.csv now exists in your project
+    folder and contains your test row (open it in Excel or a text editor
+    to check).
+
+WHAT'S NEXT: Step 13 (stopping and restarting the app).
+
+--------------------------------------------------------------------------------
+STEP 13: STOPPING AND RESTARTING THE APP
+--------------------------------------------------------------------------------
+TO STOP:
+  Go back to the terminal window where `streamlit run app.py` is running,
+  and press Ctrl+C. The terminal prompt returns to normal.
+
+TO RESTART LATER:
+  1. Open a terminal, `cd` into the CompetitorNewsletter folder.
+  2. Activate the virtual environment again (Step 2's activation command).
+  3. Run: streamlit run app.py
+
+IF YOU ADD NEW MONTHLY DATA FILES LATER:
+  Simply drop the new ae_YYYYMM.xlsx / recall_YYYYMM.xlsx files into
+  data/ae/ and data/recall/, then restart the app (Ctrl+C, then
+  `streamlit run app.py` again) so the cache reloads them. You do not
+  need to change any code.
+
+--------------------------------------------------------------------------------
+STEP 14: WHAT TO DO WHEN YOU RECEIVE DEPLOYMENT_NAME / API_VERSION
+--------------------------------------------------------------------------------
+WHAT TO DO:
+  1. Open config.py.
+  2. Fill in:
+        DEPLOYMENT_NAME: str | None = "your-deployment-name"
+        API_VERSION: str | None = "2024-05-01-preview"   (example format)
+  3. Save. Restart the app.
+
+WHAT CHANGES AUTOMATICALLY:
+  modules/llm_client.py detects that both fields are now set and
+  automatically switches to the Azure-OpenAI-style request format
+  (deployment-based URL + api-key header) instead of the standard
+  OpenAI-compatible format. No other file needs to change.
+
+HOW TO VERIFY:
+  Go to the AI page, expand "GPT Gateway Connection Status", click
+  "Test Connection" again, and confirm you still get "Connected
+  successfully."
+
+--------------------------------------------------------------------------------
+APPENDIX A: COMMON ERRORS QUICK REFERENCE
+--------------------------------------------------------------------------------
+"ModuleNotFoundError: No module named 'X'"
+  -> Your virtual environment isn't activated, or `pip install -r
+     requirements.txt` wasn't run/completed. Redo Steps 2-3.
+
+"No adverse event data available" / "No recall data loaded"
+  -> Check filenames and folder locations exactly match Step 4.
+
+"BASE_URL and/or API_KEY are not set in config.py"
+  -> Redo Step 5, make sure you saved the file.
+
+Charts/tables look empty after filtering
+  -> Your filter selection matched zero rows; clear filters and retry.
+
+App feels slow on first load, then fast afterward
+  -> This is expected and correct: st.cache_data caches the Excel
+     load/merge step so it only happens once per app session.
+
+Port 8501 already in use
+  -> Run `streamlit run app.py --server.port 8502` and open
+     http://localhost:8502
+
+--------------------------------------------------------------------------------
+APPENDIX B: FILE MAP (WHERE TO GO WHEN YOU WANT TO CHANGE SOMETHING)
+--------------------------------------------------------------------------------
+Want to...                                    Edit this file
+----------------------------------------------------------------------------
+Change credentials / paths / thresholds       config.py
+Change how Excel files are read/merged        modules/data_loader.py
+Change subsidiary -> parent company logic     modules/manufacturer_mapping.py
+Change recall-matching / emerging-issue math  modules/recall_matching.py
+Change the AI prompt wording                  modules/prompt.py
+Change how the GPT gateway is called          modules/llm_client.py
+Change usage/newsletter-open tracking         modules/analytics.py
+Change what data appears in the newsletter    modules/newsletter_generator.py
+Wire up real email sending                    modules/email_sender.py
+Change the Home page layout                   app.py (render_home function)
+Change any other page's layout                pages/<PageName>.py
+
+END OF PROJECT_IMPLEMENTATION_GUIDE.txt
+================================================================================

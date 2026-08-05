@@ -1,0 +1,10 @@
+# Competitor Landscape Newsletter - Python dependencies
+# Install with: pip install -r requirements.txt
+
+streamlit>=1.38,<2.0
+pandas>=2.2,<3.0
+openpyxl>=3.1,<4.0
+plotly>=5.22,<6.0
+requests>=2.32,<3.0
+fastapi>=0.111,<1.0
+uvicorn>=0.30,<1.0

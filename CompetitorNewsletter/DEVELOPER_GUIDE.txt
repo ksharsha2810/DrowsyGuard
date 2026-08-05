@@ -1,0 +1,289 @@
+================================================================================
+DEVELOPER GUIDE
+Competitor Landscape Newsletter — Architecture & Maintenance
+================================================================================
+
+--------------------------------------------------------------------------------
+1. ARCHITECTURE OVERVIEW
+--------------------------------------------------------------------------------
+This is a Streamlit multipage application with a strict separation of
+concerns:
+
+    pages/*.py       -> UI ONLY (widgets, layout, calling into modules/)
+    modules/*.py      -> ALL business logic, no Streamlit imports
+                         (except analytics.py, which is I/O-only: CSV
+                         read/write, no UI)
+    app.py            -> Shared bootstrapping: page config, logging setup,
+                         cached data loading/enrichment, Home page render
+    config.py          -> All configuration, credentials, paths, constants
+
+This separation means:
+  - Business logic (data_loader, manufacturer_mapping, recall_matching,
+    prompt, llm_client, newsletter_generator, email_sender, analytics)
+    can be unit tested with plain `python3 -c "..."` or pytest, WITHOUT
+    starting Streamlit at all. This is exactly how the initial build of
+    this project was verified (see git-free manual test transcripts used
+    during development).
+  - Any future migration to a different UI framework, or exposing this
+    logic via a FastAPI backend, only requires writing a new thin
+    presentation layer - the modules/ package is framework-agnostic.
+
+--------------------------------------------------------------------------------
+2. DATA FLOW (END TO END)
+--------------------------------------------------------------------------------
+1. app.py's cached loaders run once per Streamlit session:
+     _cached_load_ae()        -> modules.data_loader.load_adverse_events()
+     _cached_load_recalls()   -> modules.data_loader.load_recalls()
+     _cached_load_mappings()  -> modules.data_loader.load_mapping_file() x3
+
+2. app.py's _cached_prepare_master_ae() enriches the raw AE data:
+     modules.manufacturer_mapping.apply_parent_company_mapping()
+        -> adds `parent_company` column (subsidiaries rolled up)
+     merge with Pcode_OU_Mapping
+        -> adds `operating_unit` column
+
+3. The enriched AE master DataFrame + raw recall DataFrame are stashed in
+   st.session_state["data"] via app.ensure_data_loaded(). Every page calls
+   this same function, so the expensive load/merge/clean pipeline runs
+   AT MOST ONCE per browser session.
+
+4. Each page then applies page-specific logic on top of that shared data:
+     pages/Competitor.py  -> filters + plotly charts
+     pages/Emerging.py    -> modules.recall_matching.compute_emerging_issues()
+     pages/Recall.py      -> modules.recall_matching.classify_recall_status()
+                              + split_recalled_vs_not()
+     pages/AI.py           -> split_recalled_vs_not() (excludes recalled
+                              products) -> modules.prompt.build_risk_prediction_prompt()
+                              -> modules.llm_client.generate_risk_assessment()
+     pages/Newsletter.py   -> modules.newsletter_generator.build_newsletter_content()
+                              -> modules.email_sender.build_email_summary()
+     pages/Feedback.py     -> modules.analytics.log_feedback()
+
+5. Every page view and the newsletter-open event are recorded via
+   modules.analytics.log_event() into usage/usage_logs.csv.
+
+--------------------------------------------------------------------------------
+3. MODULE-BY-MODULE RESPONSIBILITIES
+--------------------------------------------------------------------------------
+modules/preprocessing.py
+  Shared, generic cleaning helpers used by everything else:
+  column-name normalization (arbitrary Excel headers -> snake_case),
+  filename-based period extraction (ae_202601.xlsx -> "Jan 2026"),
+  Event ID coercion to zero-padded 5-digit strings, duplicate removal,
+  missing-value filling, and required-column validation/logging.
+  NO business rules live here - only mechanical cleaning.
+
+modules/data_loader.py
+  Owns reading Excel files from disk. Key design choices:
+    - AE files: 1 sheet per file, Report Month derived from FILENAME.
+    - Recall files: sheet_name=None reads ALL sheets automatically; sheet
+      names are NEVER hardcoded, each becomes a `recall_category` value.
+    - A single malformed file/sheet logs an error/warning and is skipped,
+      it never crashes the whole load.
+  Exposes DataLoadError, raised only when NO files could be loaded at
+  all (used by app.py to show a top-level error state).
+
+modules/manufacturer_mapping.py
+  Single source of truth for "never show a subsidiary name" rule. Builds
+  a case-insensitive lookup from Firm_Mapping.xlsx (using both firm_name
+  and recalled_firm columns, since AE data and recall data may use
+  different name conventions for the same entity) and applies it via
+  apply_parent_company_mapping(). Unmapped names pass through as-is
+  (rather than becoming "Unknown") so gaps stay visible and reportable
+  via the Feedback page - see get_unmapped_manufacturers().
+
+modules/recall_matching.py
+  Owns the Event-ID join between AE and Recall data
+  (classify_recall_status), the recalled/not-recalled split
+  (split_recalled_vs_not), and the emerging-issue heuristic
+  (compute_emerging_issues). This is the ONLY place that implements the
+  "already-recalled products are excluded from AI prediction" rule at
+  the data level - pages/AI.py calls split_recalled_vs_not() rather than
+  re-implementing any exclusion logic, so the rule cannot drift between
+  pages. Thresholds (EMERGING_ISSUE_MIN_COMPLAINTS,
+  EMERGING_ISSUE_GROWTH_RATE_THRESHOLD, EMERGING_ISSUE_LOOKBACK_MONTHS)
+  are read from config.py, not hardcoded here.
+
+modules/prompt.py
+  Builds the (system_prompt, user_prompt) pair sent to the LLM. Kept
+  separate from llm_client.py so prompt WORDING can be iterated on
+  without touching networking code. RESPONSE_SCHEMA_EXAMPLE defines the
+  exact JSON shape expected back - keep this in sync with the parsing
+  logic in llm_client.generate_risk_assessment() if you change it.
+
+modules/llm_client.py
+  All HTTP communication with the company GPT gateway. Automatically
+  switches between a standard OpenAI-compatible request shape (when only
+  BASE_URL + API_KEY are set) and an Azure-OpenAI-style deployment-based
+  request shape (once DEPLOYMENT_NAME + API_VERSION are also set) - see
+  _endpoint_and_headers(). Never raises on failure; always returns an
+  LLMResult with success=False and error_message populated, so UI code
+  never needs try/except around calls into this module.
+
+modules/analytics.py
+  Append-only CSV-backed usage tracking (usage_logs.csv) and feedback
+  storage (feedback_log.csv). Chosen over SQLite for simplicity given
+  monthly-cadence, single-app-instance usage; see Section 6 below for
+  when to reconsider this.
+
+modules/newsletter_generator.py
+  Pure data-assembly layer (NewsletterContent dataclass) - deliberately
+  contains NO st.* calls, so the same content model could later feed a
+  PDF export or the email placeholder without duplicating aggregation
+  logic. pages/Newsletter.py is responsible for turning this dataclass
+  into on-screen widgets.
+
+modules/email_sender.py
+  PLACEHOLDER. build_email_summary() and generate_newsletter_link() are
+  real and used today (rendered in the Newsletter page's "Email Summary
+  Preview"). send_email() intentionally does nothing but log a warning -
+  see Section 5 below for how to implement real delivery.
+
+--------------------------------------------------------------------------------
+4. CACHING AND PERFORMANCE STRATEGY
+--------------------------------------------------------------------------------
+- st.cache_data wraps every expensive, pure function (Excel reads, the
+  manufacturer/OU enrichment pipeline) in app.py. Streamlit hashes the
+  function's inputs to decide whether to reuse a cached result; since the
+  loaders take no arguments, they only truly re-run once per process
+  restart (or if you call st.cache_data.clear()).
+- st.session_state["data"] holds the ALREADY-cached bundle so pages don't
+  even need to re-invoke the cached functions on every rerun - see
+  app.ensure_data_loaded().
+- AI Risk Prediction results are cached in
+  st.session_state["ai_results"], keyed by (product_code, brand_name), so
+  re-visiting the AI page or navigating away and back does not re-call
+  the LLM for products already scored in that session. This directly
+  satisfies the "avoid repeated API calls" requirement.
+- Charts are built with Plotly Express, which is fast enough at this data
+  scale (thousands to tens of thousands of rows) without additional
+  optimization. If you scale to millions of rows, consider pre-aggregating
+  in a cached function rather than re-grouping full DataFrames on every
+  page interaction.
+
+--------------------------------------------------------------------------------
+5. HOW TO WIRE UP REAL EMAIL SENDING
+--------------------------------------------------------------------------------
+1. Open modules/email_sender.py.
+2. Implement the body of send_email() using either:
+   a) smtplib (Python standard library) pointed at your corporate SMTP
+      relay - a worked example is included as a comment inside the
+      function docstring.
+   b) Microsoft Graph API / Outlook REST API, if your organization
+      requires OAuth-based sending instead of SMTP relay credentials.
+3. Add any new credentials needed (SMTP host/port/user/password, or
+   Graph API client ID/secret) to config.py following the same pattern
+   as BASE_URL/API_KEY (plain variables + optional env var override).
+4. No changes are needed in pages/Newsletter.py - it already calls
+   send_email() and displays whatever True/False result comes back.
+5. For scheduled monthly sending (rather than manual "Simulate: Send"
+   button clicks), wrap a script that imports
+   modules.newsletter_generator + modules.email_sender in your
+   organization's job scheduler (cron, Windows Task Scheduler, or an
+   internal orchestration tool) to run once a month per Operating Unit.
+
+--------------------------------------------------------------------------------
+6. WHEN TO MIGRATE usage_logs.csv TO SQLITE
+--------------------------------------------------------------------------------
+The current CSV-based analytics store (modules/analytics.py) is
+appropriate for: single-server deployment, monthly-cadence usage, and
+a handful of concurrent readers. Consider migrating to SQLite (or a
+proper database) if:
+  - Multiple Streamlit server instances need to share usage data
+    (CSV file locking becomes a bottleneck/race condition risk).
+  - You need fast querying/filtering of usage history at larger scale.
+  - You want transactional guarantees on writes.
+
+To migrate: replace the csv.writer/DictWriter calls in
+modules/analytics.py with sqlite3 (standard library) INSERT statements
+against a usage_logs table with the same columns (timestamp, event_type,
+operating_unit, page, seconds_spent, detail). Because analytics.py
+already exposes log_event()/load_usage_log()/log_feedback()/
+load_feedback_log() as the only public functions other modules/pages
+call, this swap requires NO changes anywhere else in the codebase.
+
+--------------------------------------------------------------------------------
+7. HOW TO ADD A NEW PAGE
+--------------------------------------------------------------------------------
+1. Create pages/YourPage.py.
+2. Start with:
+       import streamlit as st
+       from app import ensure_data_loaded, render_sidebar_status
+       from modules import analytics
+
+       st.set_page_config(page_title="Your Page", page_icon="🔧", layout="wide")
+       st.title("Your Page")
+       data = ensure_data_loaded()
+       analytics.log_event(event_type="page_view", page="YourPage")
+       render_sidebar_status(data)
+3. Access ae = data["ae_master"] and recall = data["recall_master"] for
+   already-cleaned, already-enriched data (parent_company and
+   operating_unit columns are already present).
+4. Put ALL business logic in a new or existing modules/*.py file - do not
+   write data transformation logic directly inside the page file.
+5. Streamlit auto-discovers any .py file in pages/ and adds it to the
+   sidebar navigation - no registration step needed. File order in the
+   sidebar follows alphabetical order by default; prefix filenames with
+   numbers (e.g. "1_Home.py") if you want explicit ordering.
+
+--------------------------------------------------------------------------------
+8. HOW TO CHANGE THE EMERGING-ISSUE OR RISK-PREDICTION LOGIC
+--------------------------------------------------------------------------------
+- Threshold tuning (no code changes): edit the constants in config.py -
+  EMERGING_ISSUE_MIN_COMPLAINTS, EMERGING_ISSUE_GROWTH_RATE_THRESHOLD,
+  EMERGING_ISSUE_LOOKBACK_MONTHS.
+- Algorithm changes: edit modules/recall_matching.py's
+  compute_emerging_issues(). Keep the function's contract (returns a
+  DataFrame with diagnostic columns explaining why each row was flagged)
+  so pages/Emerging.py's "Why These Were Flagged" rendering keeps working
+  without modification.
+- Prompt/response schema changes: edit modules/prompt.py's SYSTEM_PROMPT
+  and RESPONSE_SCHEMA_EXAMPLE together, and update
+  modules/llm_client.generate_risk_assessment()'s parsing logic
+  (currently reads risk_level, likelihood_of_recall, reasoning,
+  potential_root_cause, confidence_score, recommended_actions) to match
+  any new/renamed fields.
+
+--------------------------------------------------------------------------------
+9. LOGGING AND DEBUGGING
+--------------------------------------------------------------------------------
+- All modules use Python's standard `logging` module via
+  `logger = logging.getLogger(__name__)`.
+- app.py configures logging once at import time (see the top of app.py),
+  writing to BOTH the terminal (StreamHandler) and logs/app.log
+  (FileHandler), controlled by config.LOG_LEVEL (default "INFO").
+- To get more verbose output while debugging, change LOG_LEVEL in
+  config.py to "DEBUG" and restart the app.
+- Because business logic modules never call st.* functions, you can
+  reproduce almost any bug by calling the relevant module function
+  directly in a plain Python shell (with PYTHONPATH set to the project
+  root) - no need to click through the UI to debug data issues.
+
+--------------------------------------------------------------------------------
+10. TESTING WITHOUT REAL DATA
+--------------------------------------------------------------------------------
+To sanity-check the pipeline without your real MAUDE exports, you can
+write a short script (not included in the delivered project, to avoid
+confusing it with real data) that uses pandas to generate a handful of
+rows into data/ae/ae_202601.xlsx etc., following the same column names
+used in modules/data_loader.py's AE_REQUIRED_COLUMNS and
+RECALL_REQUIRED_COLUMNS lists. This is exactly how this project's modules
+were validated during development, before any real company data was
+available.
+
+--------------------------------------------------------------------------------
+11. CODING STANDARDS USED IN THIS PROJECT
+--------------------------------------------------------------------------------
+- PEP-8 formatting throughout.
+- Type hints on all public function signatures.
+- Docstrings explaining WHY (design rationale), not just WHAT, on every
+  module and non-trivial function.
+- No duplicated logic: shared behavior (column cleaning, recall-status
+  classification, sidebar status rendering) lives in exactly one place
+  and is imported everywhere it's needed.
+- Defensive I/O boundaries: every Excel read and every HTTP call is
+  wrapped in error handling that logs and degrades gracefully rather than
+  crashing the app.
+
+END OF DEVELOPER_GUIDE.txt
+================================================================================
