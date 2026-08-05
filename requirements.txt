@@ -1,12 +1,10 @@
-tensorflow>=2.12.0
-numpy>=1.24.0
-matplotlib>=3.7.0
-seaborn>=0.12.0
-scikit-learn>=1.3.0
-scikit-image>=0.21.0
-opencv-python>=4.8.0
-streamlit>=1.28.0
-sounddevice>=0.4.6
-scipy>=1.11.0
-Pillow>=9.5.0
-kagglehub>=0.2.0
+# Competitor Landscape Newsletter - Python dependencies
+# Install with: pip install -r requirements.txt
+
+streamlit>=1.38,<2.0
+pandas>=2.2,<3.0
+openpyxl>=3.1,<4.0
+plotly>=5.22,<6.0
+requests>=2.32,<3.0
+fastapi>=0.111,<1.0
+uvicorn>=0.30,<1.0
