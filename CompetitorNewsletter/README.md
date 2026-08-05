@@ -70,3 +70,47 @@ Only `BASE_URL` and `API_KEY` are required today (paste them into
 `config.py`). `DEPLOYMENT_NAME` and `API_VERSION` are optional fields for
 a future Azure-OpenAI-style gateway — leave them as `None` until your
 team provides them; nothing else needs to change when you fill them in.
+
+
+2026-08-06 02:33:22,856 | WARNING | modules.preprocessing | ae_202601.xlsx is missing expected columns: ['event_id', 'manufacturer', 'product_code', 'device_name']
+2026-08-06 02:33:22,874 | INFO | modules.data_loader | Loaded 33856 rows from ae_202601.xlsx (Jan 2026)
+2026-08-06 02:33:39,857 | WARNING | modules.preprocessing | ae_202602.xlsx is missing expected columns: ['event_id', 'manufacturer', 'product_code', 'device_name']
+2026-08-06 02:33:39,857 | INFO | modules.data_loader | Loaded 36782 rows from ae_202602.xlsx (Feb 2026)
+2026-08-06 02:33:54,410 | WARNING | modules.preprocessing | ae_202603.xlsx is missing expected columns: ['event_id', 'manufacturer', 'product_code', 'device_name']
+2026-08-06 02:33:54,412 | INFO | modules.data_loader | Loaded 48381 rows from ae_202603.xlsx (Mar 2026)
+2026-08-06 02:34:08,268 | WARNING | modules.preprocessing | ae_202604.xlsx is missing expected columns: ['event_id', 'manufacturer', 'product_code', 'device_name']
+2026-08-06 02:34:08,268 | INFO | modules.data_loader | Loaded 49195 rows from ae_202604.xlsx (Apr 2026)
+2026-08-06 02:34:19,244 | WARNING | modules.preprocessing | ae_202605.xlsx is missing expected columns: ['event_id', 'manufacturer', 'product_code', 'device_name']
+2026-08-06 02:34:19,246 | INFO | modules.data_loader | Loaded 42770 rows from ae_202605.xlsx (May 2026)
+2026-08-06 02:34:33,539 | WARNING | modules.preprocessing | ae_202606.xlsx is missing expected columns: ['event_id', 'manufacturer', 'product_code', 'device_name']
+2026-08-06 02:34:33,539 | INFO | modules.data_loader | Loaded 48030 rows from ae_202606.xlsx (Jun 2026)
+2026-08-06 02:34:34,978 | INFO | modules.preprocessing | Removed 257 duplicate rows (subset=None)
+2026-08-06 02:34:35,578 | INFO | modules.data_loader | AE master dataset assembled: 258757 total rows from 6 files
+2026-08-06 02:34:36,899 | INFO | modules.data_loader | Sheet 'Sheet2' in recall_202601.xlsx is empty, skipping.
+2026-08-06 02:34:36,899 | WARNING | modules.preprocessing | recall_202601.xlsx::Sheet1 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:36,899 | INFO | modules.data_loader | Loaded 47 rows from recall_202601.xlsx sheet 'Sheet1' (Jan 2026)
+2026-08-06 02:34:55,951 | WARNING | modules.preprocessing | recall_202602.xlsx::Sheet1 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:55,951 | INFO | modules.data_loader | Loaded 75 rows from recall_202602.xlsx sheet 'Sheet1' (Feb 2026)
+2026-08-06 02:34:55,955 | WARNING | modules.preprocessing | recall_202602.xlsx::Sheet2 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:55,955 | INFO | modules.data_loader | Loaded 75 rows from recall_202602.xlsx sheet 'Sheet2' (Feb 2026)
+2026-08-06 02:34:55,955 | WARNING | modules.preprocessing | recall_202602.xlsx::Sheet3 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:56,074 | INFO | modules.data_loader | Loaded 101235 rows from recall_202602.xlsx sheet 'Sheet3' (Feb 2026)
+2026-08-06 02:34:58,266 | WARNING | modules.preprocessing | recall_202603.xlsx::Sheet1 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:58,266 | INFO | modules.data_loader | Loaded 28 rows from recall_202603.xlsx sheet 'Sheet1' (Mar 2026)
+2026-08-06 02:34:58,266 | WARNING | modules.preprocessing | recall_202603.xlsx::Sheet2 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:58,378 | INFO | modules.data_loader | Loaded 101235 rows from recall_202603.xlsx sheet 'Sheet2' (Mar 2026)
+2026-08-06 02:34:58,424 | WARNING | modules.preprocessing | recall_202604.xlsx::Sheet1 (2) is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:58,427 | INFO | modules.data_loader | Loaded 59 rows from recall_202604.xlsx sheet 'Sheet1 (2)' (Apr 2026)
+2026-08-06 02:34:58,428 | WARNING | modules.preprocessing | recall_202604.xlsx::Sheet1 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:58,428 | INFO | modules.data_loader | Loaded 59 rows from recall_202604.xlsx sheet 'Sheet1' (Apr 2026)
+2026-08-06 02:34:58,452 | WARNING | modules.preprocessing | recall_202605.xlsx::Sheet1 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:58,461 | INFO | modules.data_loader | Loaded 58 rows from recall_202605.xlsx sheet 'Sheet1' (May 2026)
+2026-08-06 02:34:58,485 | WARNING | modules.preprocessing | recall_202606.xlsx::Sheet1 is missing expected columns: ['recalled_firm', 'product_code']
+2026-08-06 02:34:58,485 | INFO | modules.data_loader | Loaded 79 rows from recall_202606.xlsx sheet 'Sheet1' (Jun 2026)
+2026-08-06 02:34:58,774 | INFO | modules.preprocessing | Removed 129332 duplicate rows (subset=None)
+2026-08-06 02:34:58,785 | INFO | modules.data_loader | Recall master dataset assembled: 73618 total rows from 10 file/sheet combinations
+2026-08-06 02:34:58,887 | INFO | modules.data_loader | Loaded Firm Mapping mapping file: 357 rows, columns=['firm', 'recalling_firm_name']
+2026-08-06 02:35:05,378 | INFO | modules.data_loader | Loaded FDA mapping file: 39568 rows, columns=['fei_number', 'recalling_firm_name', 'product_type', 'product_classification', 'status', 'distribution_pattern', 'recalling_firm_city', 'recalling_firm_state', 'recalling_firm_country', 'center_classification_date', 'reason_for_recall', 'product_description', 'event_id', 'event_classification', 'product_id', 'center', 'recall_details']
+2026-08-06 02:35:05,397 | INFO | modules.data_loader | Loaded Product Code -> OU mapping file: 301 rows, columns=['fda_product_code_pe_pli_pm', 'ou']
+2026-08-06 02:35:05,843 | WARNING | modules.manufacturer_mapping | Column 'manufacturer' not present; cannot apply parent company mapping.
+2026-08-06 02:35:07,108 | INFO | modules.analytics | Created new usage log file at C:\CompetitorNewsletter\usage\usage_logs.csv
